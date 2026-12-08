@@ -1,5 +1,27 @@
-Bộ Alias cho k8s
+# kubectl Aliases — gõ nhanh, đỡ mỏi tay
 
+Bộ alias `kubectl` rút gọn cho công việc hằng ngày: xem pod/node/service, debug bằng `describe`/`events`, sửa nhanh manifest và xoá/thay tài nguyên khi bị "kẹt".
+
+Mọi alias đều xoay quanh `k` = `kubectl`, nên chỉ cần nhớ một chữ cái là suy ra được các lệnh còn lại.
+
+## Cài đặt
+
+Thêm khối alias bên dưới vào cuối file cấu hình shell của bạn:
+
+- Bash: `~/.bashrc`
+- Zsh: `~/.zshrc`
+
+Sau đó nạp lại:
+
+```bash
+source ~/.bashrc    # hoặc: source ~/.zshrc
+```
+
+Kiểm tra nhanh: `k version --client` hoặc `kgp`.
+
+## Bộ alias
+
+```bash
 # ============================================================
 # kubectl aliases — gõ nhanh, ngắn hơn
 # Quy ước: mọi alias đều dựa trên "k" = kubectl
@@ -57,3 +79,50 @@ export do=' --dry-run=client -o yaml'                # chế độ chỉ sinh YA
 export now=' --force --grace-period=0'               # cờ xoá/thay ngay lập tức, bỏ qua thời gian chờ (dùng trong kdelp/krpf)
 export rb='rolebinding'                              # gõ tắt resource rolebinding. VD: kd $rb <ten>
 export crb='clusterrolebinding'                      # gõ tắt resource clusterrolebinding. VD: kd $crb <ten>
+```
+
+## Bảng tra nhanh
+
+| Alias | Lệnh đầy đủ | Dùng khi nào |
+|---|---|---|
+| `k` | `kubectl` | Gõ tắt mọi lệnh kubectl |
+| `kn <ns>` | `kubectl config set-context --current --namespace <ns>` | Đổi namespace mặc định cho context hiện tại |
+| `gn` | `cat .kube/config \| grep namespace` | Xem nhanh namespace đang được set |
+| `kg` | `kubectl get` | Liệt kê tài nguyên bất kỳ |
+| `kgd` | `kubectl get deploy -o wide` | Xem deployment kèm thông tin mở rộng |
+| `kgp` | `kubectl get pods -o wide` | Xem pod kèm IP và node |
+| `kgpw` | `kubectl get pods -o wide --watch` | Theo dõi pod realtime |
+| `kgpa` | `kubectl get pods -o wide -A` | Xem pod ở tất cả namespace |
+| `kgn` | `kubectl get nodes -o wide` | Xem danh sách node |
+| `kgs` | `kubectl get svc -o wide` | Xem service kèm ClusterIP, port |
+| `kge` | `kubectl get events --sort-by=.metadata.creationTimestamp \| tail -8` | 8 event mới nhất để debug |
+| `ked` | `kubectl edit deploy` | Sửa manifest deployment |
+| `kep` | `kubectl edit pods` | Sửa manifest pod |
+| `ken` | `kubectl edit nodes` | Sửa manifest node |
+| `kes` | `kubectl edit svc` | Sửa manifest service |
+| `ke` | `kubectl edit` | Sửa tài nguyên bất kỳ |
+| `kc` | `kubectl create` | Tạo tài nguyên |
+| `kcf <file>` | `kubectl create -f <file>` | Tạo từ YAML |
+| `kd` | `kubectl describe` | Xem chi tiết tài nguyên bất kỳ |
+| `kdd` | `kubectl describe deploy` | Xem chi tiết deployment |
+| `kdp` | `kubectl describe pods` | Xem chi tiết pod |
+| `kdn` | `kubectl describe nodes` | Xem chi tiết node |
+| `kds` | `kubectl describe svc` | Xem chi tiết service |
+| `kdel` | `kubectl delete` | Xoá tài nguyên |
+| `kdelp` | `kubectl delete po --force --grace-period=0` | Xoá pod ngay (kiểu "restart" pod) |
+| `krf <file>` | `kubectl replace --force -f <file>` | Xoá rồi tạo lại từ YAML |
+| `krpf <file>` | `kubectl replace --force --grace-period=0 -f <file>` | Replace khi tài nguyên bị kẹt |
+| `krp <ten> <image>` | `kubectl run <ten> --image=<image> --dry-run=client -o yaml` | Sinh YAML pod mẫu |
+| `kcd <ten> <image>` | `kubectl create deploy <ten> --image=<image> --dry-run=client -o yaml` | Sinh YAML deployment mẫu |
+
+## Lưu ý khi dùng
+
+| Chỗ cần lưu ý | Giải thích |
+|---|---|
+| `kn` | Alias này **cần truyền tên namespace phía sau**, ví dụ `kn kube-system`, chứ chạy một mình sẽ báo thiếu tham số. |
+| `gn` | Chỉ đúng khi bạn đứng trong thư mục có `.kube/config`. Nếu không, nên đổi thành `kubectl config view --minify \| grep namespace:`. |
+| `kge` | Bản gốc bị lồng nháy sai (`--sort-by='.metadata...'` nằm trong nháy đơn khác) nên shell sẽ không chạy. Dùng bản đã sửa ở trên. |
+| `nks`, `do`, `now`, `rb`, `crb` | Đây là **biến**, không phải alias — phải gọi bằng `$nks`, `$do`… Nhiều người mới copy về tưởng là alias nên gõ `nks` trực tiếp và bị "command not found". |
+| `kdelp`, `krpf` | Dùng `$now` nên **xoá/thay ngay, không chờ graceful shutdown** — cẩn thận khi chạy trên môi trường thật, chỉ nên dùng ở dev/test. |
+| `krp`, `kcd` | Chỉ **in YAML ra màn hình** (nhờ `$do = --dry-run=client -o yaml`), chưa tạo gì trên cluster. Muốn apply thật thì thêm `\| kubectl apply -f -` hoặc bỏ `$do`. |
+| `kep`, `ken` | `edit` trên pod/node ít có tác dụng lâu dài (pod có thể bị thay thế, node do cloud/OS quản lý) — chỉnh xong có thể mất. |
