@@ -1,1 +1,1 @@
-Alias on file bash
+Bộ Alias cho k8s 
